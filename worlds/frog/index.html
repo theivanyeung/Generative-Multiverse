@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feed the frog</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Grandstander:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#dff0d8,#11261b);--panel:light-dark(#f5fbef,#1a3628);--ink:light-dark(#14301d,#e8f5e1);--soft:light-dark(#3f5d47,#b2cfb5);--line:light-dark(#9cc09b,#41654d);
+--sky:light-dark(#cdeaf1,#18383f);--bank:light-dark(#b3d996,#24502f);--reed:light-dark(#6f9f55,#3f7a44);--water:light-dark(#86cbc1,#1c5652);--pad:light-dark(#4c9a52,#2f6f3f);
+--skin:light-dark(#63b947,#58a83f);--skin2:light-dark(#499a35,#3d862d);--cheek:light-dark(#f2a38f,#d98a77);--eye:#fbfdf4;--dark:#14301d;
+--window:light-dark(#1d4529,#143320);--on:#ffd94d;--rest:#d9ecca;--plus:#c6f07a;--minus:#ff9f93;--none:#8fb596;--tongue:#ee6d8b;
+--good:light-dark(#176b33,#8be39d);--bad:light-dark(#a8301c,#ffa08c);--btn:light-dark(#14301d,#ffd94d);--btnink:light-dark(#ffffff,#14301d);
+--pond:light-dark(#173f33,#0d3431);--new:#f2f59a;--old:#7fd061;--dies:light-dark(#b9c4b4,#5b6d61);--boils:light-dark(#f29a5c,#e58a4c);--lives:light-dark(#7ed36a,#6cc65a)}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:400 17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 10px}
+h1,h2{font-family:Grandstander,"Atkinson Hyperlegible",system-ui,sans-serif;margin:0;text-wrap:balance}
+h1{font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1}
+h2{font-weight:700;font-size:clamp(23px,3.4vw,30px);line-height:1.12}
+h2:focus{outline:none}
+p{margin:6px 0 0;max-width:60ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--on);outline-offset:2px;box-shadow:0 0 0 6px var(--dark)}
+.steps{display:flex;gap:7px;list-style:none;margin:0;padding:0}
+.steps li{width:15px;height:11px;border-radius:50%;background:transparent;border:2px solid var(--line)}
+.steps li.done{background:var(--skin);border-color:var(--skin)}
+.steps li.now{background:var(--on);border-color:var(--ink)}
+.part{display:grid;gap:12px;grid-template-areas:"say" "pic" "act"}
+.say{grid-area:say}.pic{grid-area:pic}.act{grid-area:act;display:grid;gap:12px;align-content:start}
+@media (min-width:760px){.part{grid-template-columns:minmax(0,540px) minmax(280px,1fr);grid-template-rows:auto 1fr;column-gap:28px;grid-template-areas:"pic say" "pic act"}}
+
+/* the frog */
+.stage{position:relative;aspect-ratio:400/440;width:100%;max-width:540px;margin-inline:auto;container-type:inline-size;border-radius:26px;overflow:hidden;background:var(--sky);isolation:isolate}
+@media (max-width:559px){.stage{width:calc(100% + 32px);margin-inline:-16px;border-radius:0}}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.front{pointer-events:none}
+.frog{position:absolute;inset:0;transition:transform .35s ease}
+.sky{fill:var(--sky)}.bank{fill:var(--bank)}.water{fill:var(--water)}.pad{fill:var(--pad)}
+.reed{fill:none;stroke:var(--reed);stroke-width:7;stroke-linecap:round}.cat{fill:#8a5a34}
+.skin{fill:var(--skin)}.skin2{fill:var(--skin2)}.cheek{fill:var(--cheek)}
+.pane{fill:var(--window)}
+.mouth{fill:none;stroke:var(--dark);stroke-width:7;stroke-linecap:round}
+.nose{fill:var(--dark);opacity:.55}
+.ball{fill:var(--eye);transition:fill .15s}.lit .ball{fill:var(--on)}
+.pupil{fill:var(--dark);transition:transform .18s}.glint{fill:var(--eye)}
+.half,.ex,.joy{opacity:0}.half{fill:var(--skin2)}.ex path,.joy path{fill:none;stroke:var(--dark);stroke-width:8;stroke-linecap:round}.joy circle{fill:var(--skin)}
+.stage[data-case="left"] .pupil{transform:translate(-13px,-9px)}
+.stage[data-case="right"] .pupil{transform:translate(13px,-9px)}
+.stage[data-case="stork"] #eyeL .pupil{transform:translate(9px,-15px)}
+.stage[data-case="stork"] #eyeR .pupil{transform:translate(-9px,-15px)}
+.stage[data-mood="hide"] .frog{transform:translateY(7%)}
+.stage[data-mood="hide"] .half{opacity:1}
+.stage[data-mood="ouch"] .ex{opacity:1}.stage[data-mood="ouch"] .pupil{opacity:0}
+.stage[data-mood="happy"] .joy{opacity:1}
+.wire{fill:none;stroke:var(--none);stroke-width:4;stroke-dasharray:2 9;stroke-linecap:round}
+.wire.plus{stroke:var(--plus);stroke-width:7;stroke-dasharray:none}
+.wire.minus{stroke:var(--minus);stroke-width:7;stroke-dasharray:none}
+.wire.live{stroke-width:11;stroke-dasharray:14 9}
+.fly,.stork,.shade{transition:transform .3s ease,opacity .25s ease}
+.fly{opacity:0}.fly .wing{fill:#eef7f7;stroke:var(--dark);stroke-width:1.5}.fly .body{fill:#1d2320}
+.stage[data-case="left"] #flyL,.stage[data-case="right"] #flyR{opacity:1}
+.stage[data-tongue="left"] #flyL,.stage[data-tongue="right"] #flyR{opacity:0;transition-delay:.18s}
+.shade{fill:var(--dark);opacity:0}.stage[data-case="stork"] .shade{opacity:.36}
+.stork{transform:translateY(-190px)}.stage[data-case="stork"] .stork{transform:none}.stage[data-mood="ouch"] .stork{transform:translateY(26px)}
+.stork .white{fill:#fdfdf8}.stork .beak{fill:#e4573a}.stork .dot{fill:var(--dark)}
+.tongue{fill:none;stroke:var(--tongue);stroke-width:15;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .2s ease-in,opacity .05s}
+.stage[data-tongue="left"] #toL,.stage[data-tongue="right"] #toR,.stage[data-tongue="stork"] #toS{stroke-dashoffset:0;opacity:1}
+.n,.w{position:absolute;left:calc(var(--x)/400*100%);top:calc(var(--y)/440*100%);transform:translate(-50%,-50%);border-radius:50%;display:grid;place-content:center;text-align:center;padding:0;color:var(--dark);line-height:1.05}
+.n{width:clamp(60px,15.5cqw,84px);height:clamp(60px,15.5cqw,84px);background:var(--rest);border:4px solid var(--none);transition:top .5s ease,background .12s,border-color .12s}
+.n small{font-size:clamp(13px,3.1cqw,16px)}
+.n b{font:800 clamp(23px,5.6cqw,32px)/1 Grandstander,sans-serif}
+.n.fires{background:var(--on);border-color:#fff6cf}
+.w{width:clamp(44px,11.2cqw,58px);height:clamp(44px,11.2cqw,58px);font-weight:700;border:3px solid var(--window);background:#53775b;color:#f1f8ea;font-size:clamp(14px,3.3cqw,17px)}
+.w.plus{background:var(--plus);color:var(--dark);font-size:clamp(26px,6cqw,34px)}
+.w.minus{background:var(--minus);color:var(--dark);font-size:clamp(26px,6cqw,34px)}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+.case{display:grid;justify-items:center;gap:2px;padding:6px 2px 7px;min-height:88px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-size:14px;line-height:1.15}
+.case svg{width:46px;height:30px}
+.case[aria-pressed="true"]{border-color:var(--ink)}
+.case .out{font-size:13px;color:var(--soft)}
+.case.ok{border-color:var(--good)}.case.ok .out{color:var(--good);font-weight:700}
+.case.no{border-color:var(--bad)}.case.no .out{color:var(--bad);font-weight:700}
+.stack p{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.go,.alt{min-height:48px;padding:10px 20px;border-radius:999px;border:2px solid var(--ink);font-weight:700}
+.go{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.alt{background:transparent}
+.go:disabled{opacity:.55;cursor:default}
+.msg{margin:0;min-height:1.45em}
+.msg b.good{color:var(--good)}.msg b.bad{color:var(--bad)}
+.box{background:var(--panel);border-radius:18px;padding:12px 16px}
+.box p:first-child{margin-top:0}
+.all{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:10px;max-width:380px}
+.all span{aspect-ratio:1;border-radius:8px;display:grid;place-content:center;font-size:15px;font-weight:700;background:var(--dies);color:var(--dark);opacity:.25}
+.all span.done{opacity:1}.all span.three{background:var(--on)}
+.hints{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.hints li{background:var(--panel);border-radius:14px;padding:9px 14px}
+
+/* the pond */
+.pondbox{position:relative;padding-top:44px}
+.peek{position:absolute;top:0;right:7%;width:112px;height:50px}
+.peek .joy circle{fill:var(--skin)}
+.pondbox[data-mood="dies"] .half,.pondbox[data-mood="lives"] .joy{opacity:1}
+.pondbox[data-mood="boils"] .ball{fill:var(--on)}
+#pond{display:block;width:100%;aspect-ratio:3/2;border-radius:18px;background:var(--pond)}
+@media (max-width:559px){.pondbox{margin-inline:-16px}#pond{border-radius:0}.rule{padding-inline:16px}}
+.rule{margin:8px 0 0;font-size:16px;color:var(--soft);min-height:1.45em}
+.rule b{color:var(--ink)}
+.map{display:grid;grid-template-columns:34px repeat(6,minmax(0,50px));gap:4px;align-items:center}
+.map i{font-style:normal;font-size:14px;color:var(--soft);text-align:center}
+.map .ax{grid-column:2/-1;text-align:left;font-size:14px;color:var(--soft)}
+.sq{height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);display:grid;place-content:center;padding:0;color:var(--dark)}
+.sq svg{width:24px;height:24px}
+.sq.dies{background:var(--dies);border-color:var(--dies)}.sq.boils{background:var(--boils);border-color:var(--boils)}.sq.lives{background:var(--lives);border-color:var(--lives)}
+.sq.cur{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.sq.ask{background:var(--on);border-color:var(--ink);font:800 24px/1 Grandstander,sans-serif}
+.sq:disabled{cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;font-size:15px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:24px;height:24px;border-radius:7px;padding:3px;color:var(--dark)}
+.ic{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.answers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.answers button{min-height:54px;border-radius:16px;border:2px solid transparent;font-weight:700;color:var(--dark);padding:6px 4px;line-height:1.1}
+.answers [data-say="dies"]{background:var(--dies)}.answers [data-say="lives"]{background:var(--lives)}.answers [data-say="boils"]{background:var(--boils)}
+.answers button:disabled{opacity:.45;cursor:default}.answers button.mine{opacity:1;border-color:var(--ink)}
+.stack{display:grid;gap:12px}
+.score{font:800 clamp(40px,8vw,60px)/1 Grandstander,sans-serif}
+details{border-top:2px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:24px;line-height:1}
+details[open] summary::after{content:"\2212"}
+details ul{margin:0;padding-left:20px;display:grid;gap:8px}
+@media (prefers-reduced-motion:no-preference){
+.stage[data-case="left"] #flyL .bz,.stage[data-case="right"] #flyR .bz{animation:bz .5s linear infinite}
+.stage[data-mood="ouch"] .frog{animation:shake .4s}
+.stage[data-mood="happy"] .frog{animation:hop .7s ease}
+.wire.live{animation:flow .35s linear infinite}
+.sq.ask{animation:pulse 1.2s ease-in-out infinite}
+}
+@keyframes bz{25%{transform:translate(3px,-3px)}50%{transform:translate(-3px,1px)}75%{transform:translate(2px,3px)}}
+@keyframes shake{25%{transform:translateX(-10px)}50%{transform:translateX(9px)}75%{transform:translateX(-5px)}}
+@keyframes hop{35%{transform:translateY(-5%)}70%{transform:translateY(1.5%)}}
+@keyframes flow{to{stroke-dashoffset:-23}}
+@keyframes pulse{50%{transform:scale(1.09)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-dies" viewBox="0 0 24 24"><path class="ic" d="M5 12h14"/></symbol>
+<symbol id="i-lives" viewBox="0 0 24 24"><path class="ic" d="M5 19C4 9 10 4 20 4c0 10-5 16-15 15zM5 19l8-8"/></symbol>
+<symbol id="i-boils" viewBox="0 0 24 24"><path class="ic" d="M3 9c3-4 6 4 9 0s6 4 9 0M3 16c3-4 6 4 9 0s6 4 9 0"/></symbol>
+</svg>
+<main>
+<header>
+<h1>Feed the frog</h1>
+<ol class="steps" id="steps" aria-label="Step 1 of 5"><li></li><li></li><li></li><li></li><li></li></ol>
+</header>
+
+<section class="part" id="frogpart">
+<div class="say">
+<div data-lv="1"><h2 tabindex="-1">The frog is hungry</h2>
+<p>You can see its brain: one neuron. An eye sends a 1 when it sees something. Tap a wire to change it, and tap the neuron to change how much it needs before the tongue shoots out.</p></div>
+<div data-lv="2" hidden><h2 tabindex="-1">Then the stork comes</h2>
+<p>Its shadow covers both eyes. If the frog snaps now, the stork gets it. Can you make this one neuron catch flies and still hide from the stork?</p></div>
+<div data-lv="3" hidden><h2 tabindex="-1">Three neurons</h2>
+<p>The two new ones listen to the eyes. The last one listens to those two, and only the last one moves the tongue. There are 19,683 ways to set this brain, and only 4 work.</p></div>
+</div>
+
+<div class="pic">
+<div class="stage" id="stage" role="group" aria-label="A frog's face with the wires and neurons of its brain showing" data-case="" data-tongue="" data-mood="">
+<svg viewBox="0 0 400 440" aria-hidden="true">
+<rect class="sky" width="400" height="440"/>
+<path class="bank" d="M0 262C50 236 96 258 150 246c80-18 160 10 250-14v208H0z"/>
+<path class="reed" d="M16 360C12 300 6 250 18 196M40 366c-6-50 6-90-6-132M388 360c4-60 8-104-6-158M364 366c6-46-4-82 8-122"/>
+<ellipse class="cat" cx="18" cy="184" rx="8" ry="24"/><ellipse class="cat" cx="382" cy="190" rx="8" ry="24"/>
+<rect class="water" y="352" width="400" height="88"/>
+<ellipse class="pad" cx="200" cy="420" rx="194" ry="24"/>
+</svg>
+<div class="frog">
+<svg viewBox="0 0 400 440" aria-hidden="true">
+<ellipse class="skin2" cx="200" cy="372" rx="178" ry="56"/>
+<path class="skin" d="M200 98c100 0 166 52 166 134 0 98-66 172-166 172S34 330 34 232C34 150 100 98 200 98z"/>
+<g class="skin"><ellipse cx="86" cy="412" rx="40" ry="15"/><circle cx="54" cy="418" r="11"/><circle cx="78" cy="423" r="11"/><circle cx="104" cy="422" r="11"/><ellipse cx="314" cy="412" rx="40" ry="15"/><circle cx="346" cy="418" r="11"/><circle cx="322" cy="423" r="11"/><circle cx="296" cy="422" r="11"/></g>
+<g id="eyeL" transform="translate(100 84)"><circle class="skin" r="51"/><circle class="ball" r="37"/><g class="pupil"><ellipse rx="18" ry="13"/><circle class="glint" cx="-6" cy="-5" r="4"/></g><path class="half" d="M-38 0A38 38 0 0 1 38 0z"/><g class="ex"><path d="M-13-13 13 13M13-13-13 13"/></g><g class="joy"><circle r="38"/><path d="M-20 8Q0-20 20 8"/></g></g>
+<g id="eyeR" transform="translate(300 84)"><circle class="skin" r="51"/><circle class="ball" r="37"/><g class="pupil"><ellipse rx="18" ry="13"/><circle class="glint" cx="-6" cy="-5" r="4"/></g><path class="half" d="M-38 0A38 38 0 0 1 38 0z"/><g class="ex"><path d="M-13-13 13 13M13-13-13 13"/></g><g class="joy"><circle r="38"/><path d="M-20 8Q0-20 20 8"/></g></g>
+<g class="nose"><ellipse cx="190" cy="118" rx="4" ry="3"/><ellipse cx="210" cy="118" rx="4" ry="3"/></g>
+<ellipse class="cheek" cx="66" cy="318" rx="17" ry="11"/><ellipse class="cheek" cx="334" cy="318" rx="17" ry="11"/>
+<path class="pane" data-net="one" d="M92 200c0-40 40-56 108-56s108 16 108 56v26c0 48-46 72-108 72s-108-24-108-72z"/><path class="pane" data-net="three" hidden d="M56 196c0-46 54-64 144-64s144 18 144 64v42c0 76-64 118-144 118S56 314 56 238z"/>
+<path class="mouth" d="M88 346c34 32 72 42 112 42s78-10 112-42"/>
+<g data-net="one"><path class="wire" id="pLT" d="M108 128C110 185 150 225 200 250"/><path class="wire" id="pRT" d="M292 128C290 185 250 225 200 250"/></g>
+<g data-net="three" hidden><path class="wire" id="pLB" d="M122 122C150 140 220 165 272 226"/><path class="wire" id="pRA" d="M278 122C250 140 180 165 128 226"/><path class="wire" id="pLA" d="M96 128C84 158 90 195 128 226"/><path class="wire" id="pRB" d="M304 128C316 158 310 195 272 226"/><path class="wire" id="pAT" d="M128 226C120 285 160 310 200 314"/><path class="wire" id="pBT" d="M272 226C280 285 240 310 200 314"/></g>
+</svg>
+<div data-net="one">
+<button class="w" id="LT" style="--x:136;--y:201"></button><button class="w" id="RT" style="--x:264;--y:201"></button>
+</div>
+<div data-net="three" hidden>
+<button class="w" id="LA" style="--x:90;--y:172"></button><button class="w" id="LB" style="--x:164;--y:146"></button><button class="w" id="RA" style="--x:236;--y:146"></button><button class="w" id="RB" style="--x:310;--y:172"></button>
+<button class="n" id="nA" style="--x:128;--y:229"></button><button class="n" id="nB" style="--x:272;--y:229"></button>
+<button class="w" id="AT" style="--x:144;--y:296"></button><button class="w" id="BT" style="--x:256;--y:296"></button>
+</div>
+<button class="n" id="nT" style="--x:200;--y:250"></button>
+</div>
+<svg class="front" viewBox="0 0 400 440" aria-hidden="true">
+<path class="tongue" id="toL" pathLength="1" d="M200 386C90 422 2 330 9 220 13 140 18 92 30 46"/>
+<path class="tongue" id="toR" pathLength="1" d="M200 386C310 422 398 330 391 220 387 140 382 92 370 46"/>
+<path class="tongue" id="toS" pathLength="1" d="M200 386C70 430-6 310 10 190 16 70 90 8 184 66"/>
+<g class="fly" id="flyL" transform="translate(30 42)"><g class="bz"><ellipse class="wing" cx="-9" cy="-8" rx="11" ry="6" transform="rotate(28)"/><ellipse class="wing" cx="9" cy="-8" rx="11" ry="6" transform="rotate(-28)"/><ellipse class="body" rx="8" ry="11"/></g></g>
+<g class="fly" id="flyR" transform="translate(370 42)"><g class="bz"><ellipse class="wing" cx="-9" cy="-8" rx="11" ry="6" transform="rotate(28)"/><ellipse class="wing" cx="9" cy="-8" rx="11" ry="6" transform="rotate(-28)"/><ellipse class="body" rx="8" ry="11"/></g></g>
+<ellipse class="shade" cx="200" cy="66" rx="250" ry="92"/>
+<g class="stork"><path class="white" d="M182-80h36V6h-36z"/><ellipse class="white" cx="200" cy="10" rx="30" ry="25"/><path class="beak" d="M184 24h32l-16 72z"/><circle class="dot" cx="188" cy="8" r="4"/><circle class="dot" cx="212" cy="8" r="4"/></g>
+<path class="water" d="M0 430c20-8 40-8 60 0s40 8 60 0 40-8 60 0 40 8 60 0 40-8 60 0 40 8 60 0 27-6 40-4v14H0z"/>
+</svg>
+</div>
+</div>
+
+<div class="act">
+<div class="cases" id="cases">
+<button class="case" data-case="none" aria-pressed="false"><svg viewBox="0 0 46 30" aria-hidden="true"><path class="ic" d="M12 15h22" opacity=".45"/></svg><span>Nothing</span><span class="out">wait</span></button>
+<button class="case" data-case="left" aria-pressed="false"><svg viewBox="0 0 46 30" aria-hidden="true"><g transform="translate(12 16)"><ellipse cx="-6" cy="-6" rx="7" ry="4" fill="#eef7f7" stroke="#14301d"/><ellipse cx="6" cy="-6" rx="7" ry="4" fill="#eef7f7" stroke="#14301d"/><ellipse rx="5" ry="8" fill="currentColor"/></g></svg><span>Fly left</span><span class="out">snap</span></button>
+<button class="case" data-case="right" aria-pressed="false"><svg viewBox="0 0 46 30" aria-hidden="true"><g transform="translate(34 16)"><ellipse cx="-6" cy="-6" rx="7" ry="4" fill="#eef7f7" stroke="#14301d"/><ellipse cx="6" cy="-6" rx="7" ry="4" fill="#eef7f7" stroke="#14301d"/><ellipse rx="5" ry="8" fill="currentColor"/></g></svg><span>Fly right</span><span class="out">snap</span></button>
+<button class="case" data-case="stork" aria-pressed="false" hidden><svg viewBox="0 0 46 30" aria-hidden="true"><ellipse cx="23" cy="7" rx="9" ry="7" fill="#fdfdf8" stroke="#14301d"/><path d="M18 11h10l-5 18z" fill="#e4573a"/><circle cx="20" cy="6" r="1.4" fill="#14301d"/><circle cx="26" cy="6" r="1.4" fill="#14301d"/></svg><span>Stork</span><span class="out">hide</span></button>
+</div>
+<p class="msg" id="msg" role="status"></p>
+<div class="box" id="proof" hidden>
+<p><b>You're right, it can't be done.</b> The page just tried all 27 ways to set this neuron. The best ones get 3 of 4.</p>
+<div class="all" id="all" aria-hidden="true"></div>
+<p>One neuron can only ask: is it enough? A stork is more than enough, so the frog snaps at the stork too.</p>
+</div>
+<div class="box" data-win="1" hidden><p><b>Fed.</b> The neuron adds up what the wires bring and fires when that is enough. That is all a neuron does here.</p></div>
+<div class="box" data-win="3" hidden><p><b>The frog eats, and it lives.</b> The left neuron says: <span id="sayA"></span>. The right one says: <span id="sayB"></span>. The last one only compares the two.</p><p>No neuron in there knows what a fly is. Together they know: enough, but not too much.</p></div>
+<ul class="hints" id="hints1" hidden><li hidden>A plus wire brings 1, a minus wire takes 1 away, and off brings nothing. The neuron adds them up.</li><li hidden>Put both wires on plus. Then make one fly enough.</li></ul>
+<ul class="hints" id="hints3" hidden><li hidden>Tap a picture, like Fly left or Stork, to see which neurons fire.</li><li hidden>Right now both new neurons say the same thing. Make one fire for anything, and the other only when both eyes see something.</li><li hidden>Left neuron needs 1, right neuron needs 2. The last one should listen to the left one, and the right one should hold it back.</li></ul>
+<div class="row">
+<button class="go" id="test">Test the frog</button>
+<button class="alt" id="cant" hidden>This can't be done</button>
+<button class="alt" id="hint">Hint</button>
+<button class="go" id="to2" hidden>Go on: the stork</button>
+<button class="go" id="to3" hidden>Give it two more neurons</button>
+<button class="go" id="to4" hidden>Give this brain to 2,400 cells</button>
+</div>
+</div>
+</section>
+
+<section class="part" id="pondpart" hidden>
+<div class="say">
+<div data-lv="4" hidden><h2 tabindex="-1">A pond of 2,400 cells</h2>
+<p>Every cell now has those same three neurons. It counts the living cells around it, and adds a half if it is alive itself. It lives on when that is enough, but not too much.</p></div>
+<div data-lv="5" hidden><h2 tabindex="-1">Now say it before you see it</h2>
+<p>Five ponds you have never tried. What will each one do?</p></div>
+<div data-lv="6" hidden><p class="score"><span id="score">0</span> of 5</p><h2 tabindex="-1" id="endhead"></h2></div>
+</div>
+<div class="pic">
+<div class="pondbox" id="pondbox" data-mood="">
+<svg class="peek" viewBox="0 0 224 100" aria-hidden="true"><path class="skin" d="M14 100c0-40 44-58 98-58s98 18 98 58z"/><g transform="translate(62 46)"><circle class="skin" r="42"/><circle class="ball" r="30"/><g class="pupil"><ellipse cy="8" rx="14" ry="10"/></g><path class="half" d="M-31 2A31 31 0 0 1 31 2z"/><g class="joy"><circle r="31"/><path d="M-16 7Q0-16 16 7"/></g></g><g transform="translate(162 46)"><circle class="skin" r="42"/><circle class="ball" r="30"/><g class="pupil"><ellipse cy="8" rx="14" ry="10"/></g><path class="half" d="M-31 2A31 31 0 0 1 31 2z"/><g class="joy"><circle r="31"/><path d="M-16 7Q0-16 16 7"/></g></g></svg>
+<canvas id="pond" width="900" height="600" role="img" aria-label="A pond of 60 by 40 cells"></canvas>
+<p class="rule" id="rule" role="status"></p>
+</div>
+</div>
+<div class="act">
+<div class="box stack" data-win="4" hidden><p><b>You found one that lives.</b> When it is too easy for a cell to live, the pond boils over. When it is too hard, everything dies. Life sits on the thin border in between.</p><div class="row"><button class="go" id="to5">Go on: five new ponds</button></div></div>
+<div id="answers" class="answers" hidden><button data-say="dies">It dies</button><button data-say="lives">It lives</button><button data-say="boils">It boils over</button></div>
+<div class="row" id="nextrow" hidden><button class="go" id="next">Next pond</button></div>
+<div id="end" hidden class="stack">
+<p data-end="yes">You can see what a pond will do before it does it. Guessing gets 1 or 2 right, and only about 1 person in 22 gets four or more by luck.</p>
+<p data-end="maybe">That is better than guessing, which gets 1 or 2. It could still be luck. Look at the map again and try five new ones.</p>
+<p data-end="no">That is what guessing gets. Look at the map again: where do the ponds that live sit? Then try five new ones.</p>
+<p>The pond you see now is the one with 2.5 and 4. Small shapes walk across it. No cell knows they are there: every cell only counts its neighbors.</p>
+<p id="facts"></p>
+<div class="row"><button class="go" id="walker">Drop a walker in</button><button class="alt" id="more">Try five new ponds</button><button class="alt" id="again">Start over</button></div>
+<details><summary>What is real here</summary><ul>
+<li>Frogs do have cells in their eyes that fire for small dark moving things. <a href="https://www.technologyreview.com/2013/01/02/180819/in-a-frogs-eye/" target="_blank" rel="noopener">They were found in 1959.</a> A real frog has far more than three neurons.</li>
+<li>That one neuron can't say "one, but not both" is a famous result <a href="https://en.wikipedia.org/wiki/Perceptrons_(book)" target="_blank" rel="noopener">from a book of 1969</a>. With neurons in between, it can.</li>
+<li>The pond with 2.5 and 4 is the <a href="https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life" target="_blank" rel="noopener">Game of Life</a>, which the mathematician John Conway came up with in 1970.</li>
+<li>Today's AI is built from neurons that also add up what comes in, only with billions of wires that it sets itself.</li>
+</ul></details>
+</div>
+<div id="mapbox"><p id="mapsay" style="margin:0 0 8px">Every square is a pond with its own two numbers. Tap one and watch. Find one that stays alive.</p>
+<div class="map" id="map" role="group" aria-label="Map of ponds"></div></div>
+<p class="legend" id="legend"><span><svg style="background:var(--dies)" aria-hidden="true"><use href="#i-dies"/></svg>dies: everything stops</span><span><svg style="background:var(--lives)" aria-hidden="true"><use href="#i-lives"/></svg>lives: small things keep moving</span><span><svg style="background:var(--boils)" aria-hidden="true"><use href="#i-boils"/></svg>boils over: it never calms down</span></p>
+<ul class="hints" id="hints4" hidden><li hidden>Look at the colors. Where do ponds that die meet ponds that boil over?</li><li hidden>Try the squares right on that border, near the bottom left.</li></ul>
+<div class="row" id="pondrow">
+<button class="alt" id="hint4" hidden>Hint</button>
+</div>
+</div>
+</section>
+</main>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/*logic*/
+const CASES=[{id:'none',l:0,r:0,want:0},{id:'left',l:1,r:0,want:1},{id:'right',l:0,r:1,want:1},{id:'stork',l:1,r:1,want:0}];
+function neuron(inputs,wires,need){let got=0;for(let i=0;i<inputs.length;i++)got+=inputs[i]*wires[i];return{got,fires:got>=need?1:0}}
+function think(w,l,r,three){
+  if(!three)return{T:neuron([l,r],[w.LT,w.RT],w.nT)};
+  const A=neuron([l,r],[w.LA,w.RA],w.nA),B=neuron([l,r],[w.LB,w.RB],w.nB);
+  return{A,B,T:neuron([A.fires,B.fires],[w.AT,w.BT],w.nT)};
+}
+const isRight=(w,c,three)=>think(w,c.l,c.r,three).T.fires===c.want;
+function allSettings(){const out=[];for(const nT of[1,2,3])for(const LT of[-1,0,1])for(const RT of[-1,0,1])out.push(CASES.filter(c=>isRight({LT,RT,nT},c,false)).length);return out}
+const SAYS={'0111':'something is there','0001':'it is dark on both sides','0100':'only the left eye sees something','0010':'only the right eye sees something','0101':'the left eye sees something','0011':'the right eye sees something','0000':'nothing, ever'};
+const bitsOf=(w,which)=>CASES.map(c=>think(w,c.l,c.r,true)[which].fires).join('');
+
+const COLS=60,ROWS=40,CELLS=COLS*ROWS,ROUNDS=240;
+function dice(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const seedOf=(e,m)=>7919+Math.round(e*10)*101+Math.round(m*10);
+function soup(seed){const r=dice(seed),g=new Uint8Array(CELLS);for(let i=0;i<CELLS;i++)g[i]=r()<.3?1:0;return g}
+// One cell has the frog's three neurons: "enough", "too much", and one that fires for the first but not the second.
+function cell(count,enough,tooMuch){const A=neuron([count],[1],enough).fires,B=neuron([count],[1],tooMuch).fires;return neuron([A,B],[1,-1],1).fires}
+function ruleOf(e,m){const t=new Uint8Array(18);for(let k=0;k<18;k++)t[k]=cell(k/2,e,m);return t}
+function turn(g,n,t){let flips=0;
+  for(let y=0;y<ROWS;y++){const u=((y+ROWS-1)%ROWS)*COLS,c=y*COLS,d=((y+1)%ROWS)*COLS;
+    for(let x=0;x<COLS;x++){const l=(x+COLS-1)%COLS,r=(x+1)%COLS;
+      const v=t[2*(g[u+l]+g[u+x]+g[u+r]+g[c+l]+g[c+r]+g[d+l]+g[d+x]+g[d+r])+g[c+x]];
+      n[c+x]=v;if(v!==g[c+x])flips++}}
+  return flips}
+function fateOf(e,m,seed=seedOf(e,m)){let g=soup(seed),n=new Uint8Array(CELLS),late=0;const t=ruleOf(e,m);
+  for(let i=1;i<=ROUNDS;i++){const f=turn(g,n,t);[g,n]=[n,g];if(!f)return{end:'dies',at:i,flip:0};if(i>ROUNDS-40)late+=f}
+  const flip=late/40/CELLS;return{end:flip>.15?'boils':'lives',at:ROUNDS,flip}}
+const ENOUGH=[2,2.5,3,3.5,4,4.5],TOOMUCH=[6,5.5,5,4.5,4,3.5];
+const SURE={
+  boils:[[2,3.5],[2,4],[2,4.5],[2,5],[2,5.5],[2,6],[2.5,4.5],[2.5,5],[2.5,5.5],[2.5,6],[3,5],[3,5.5],[3,6]],
+  dies:[[3,3.5],[3.5,4],[3.5,4.5],[3.5,5],[3.5,5.5],[4,4.5],[4,5],[4,5.5],[4.5,5],[4.5,5.5],[4.5,6]],
+  lives:[[2.5,4],[3,4.5]]};
+const OFFMAP=[[1.5,4],[1.5,5],[1.5,6],[2,7],[5,5.5],[5,6],[5,6.5],[4.5,7]];
+const keyOf=(e,m)=>e+'/'+m;
+function pickFive(tried,rnd=Math.random){
+  const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const free=a=>mix(a.filter(([e,m])=>!(keyOf(e,m) in tried)));
+  const L=free(SURE.lives),B=free(SURE.boils),D=free(SURE.dies);
+  const out=[...L,...B.splice(0,1),...D.splice(0,1)],rest=[...mix([...B,...D]),...free(OFFMAP)];
+  while(out.length<5&&rest.length)out.push(rest.shift());
+  return mix(out).slice(0,5)}
+const WALKER=[[1,0],[2,1],[0,2],[1,2],[2,2]];
+/*end*/
+
+const fresh=()=>({level:1,one:{LT:0,RT:0,nT:2},three:{LA:1,RA:1,LB:1,RB:1,AT:0,BT:0,nA:1,nB:1,nT:1},out:{},fails:0,proof:false,won:{},hint:{},tests:0,ponds:{},tried:0,cur:null,exam:null,began:0,took:0});
+let S=fresh();
+const stage=$('#stage'),msg=$('#msg'),pondbox=$('#pondbox'),rule=$('#rule'),map=$('#map');
+const three=()=>S.level===3,brain=()=>three()?S.three:S.one;
+const WIRES={LT:['left eye','the neuron'],RT:['right eye','the neuron'],LA:['left eye','the left neuron'],LB:['left eye','the right neuron'],RA:['right eye','the left neuron'],RB:['right eye','the right neuron'],AT:['left neuron','the last neuron'],BT:['right neuron','the last neuron']};
+const NEURONS={nT:'last neuron',nA:'left neuron',nB:'right neuron'};
+let look=null,run=0;
+
+function drawBrain(){
+  const w=brain(),c=look&&CASES.find(x=>x.id===look.id),t=c?think(w,c.l,c.r,three()):null,upto=look?look.upto:0;
+  for(const id in WIRES){const v=w[id];if(v===undefined)continue;
+    const b=$('#'+id),p=$('#p'+id),kind=v>0?'plus':v<0?'minus':'';
+    b.textContent=v>0?'+':v<0?'\u2212':'off';b.className='w '+kind;
+    b.setAttribute('aria-label',`Wire from the ${WIRES[id][0]} to ${WIRES[id][1]}: ${kind||'off'}. Tap to change.`);
+    const src=c&&({L:c.l,R:c.r,A:upto>1&&t.A&&t.A.fires,B:upto>1&&t.B&&t.B.fires})[id[0]];
+    p.setAttribute('class','wire '+kind+(src&&v?' live':''))}
+  for(const id in NEURONS){const need=w[id];if(need===undefined)continue;
+    const b=$('#'+id),r=t&&t[id[1]],seen=r&&(id==='nT'&&three()?upto>2:upto>1);
+    b.innerHTML=seen?`<small>got ${r.got<0?'\u2212'+-r.got:r.got}</small><small>needs ${need}</small>`:`<small>needs</small><b>${need}</b>`;
+    b.className='n'+(seen&&r.fires?' fires':'');
+    b.setAttribute('aria-label',`${three()?NEURONS[id]:'neuron'} needs ${need}${seen?`, got ${r.got}, ${r.fires?'fires':'stays quiet'}`:''}. Tap to change.`)}
+  $('#eyeL').classList.toggle('lit',!!(c&&c.l));$('#eyeR').classList.toggle('lit',!!(c&&c.r));
+  stage.dataset.case=c?c.id:'';
+  const shoots=t&&upto>2&&t.T.fires;
+  stage.dataset.tongue=shoots?c.id:'';
+  stage.dataset.mood=look&&look.mood||(c&&upto>2&&c.id==='stork'?(shoots?'ouch':'hide'):'');
+  for(const b of $$('.case')){const id=b.dataset.case,o=S.out[id];
+    b.setAttribute('aria-pressed',String(!!(c&&c.id===id)));
+    b.classList.toggle('ok',o===true);b.classList.toggle('no',o===false);
+    const want={none:'wait',left:'snap',right:'snap',stork:'hide'}[id],bad={none:'snapped',left:'missed',right:'missed',stork:'eaten'}[id];
+    $('.out',b).textContent=o===true?'right':o===false?bad:want}
+}
+function touched(){if(!S.began)S.began=Date.now()}
+function change(){run++;touched();S.out={};look=null;msg.textContent='';$('#test').disabled=false;drawBrain()}
+for(const id in WIRES)$('#'+id).addEventListener('click',()=>{if(S.won[S.level])return;const w=brain();w[id]=w[id]===0?1:w[id]===1?-1:0;change()});
+for(const id in NEURONS)$('#'+id).addEventListener('click',()=>{if(S.won[S.level])return;const w=brain();w[id]=w[id]%3+1;change()});
+for(const b of $$('.case'))b.addEventListener('click',()=>{run++;$('#test').disabled=false;const id=b.dataset.case;look=look&&look.id===id?null:{id,upto:3};drawBrain()});
+
+async function test(){
+  const me=++run,cs=CASES.filter(c=>S.level>1||c.id!=='stork'),fast=calm.matches;
+  touched();S.tests++;S.out={};msg.textContent='';$('#test').disabled=true;
+  for(const c of cs){
+    look={id:c.id,upto:1};drawBrain();await wait(fast?120:330);if(me!==run)return;
+    look.upto=2;drawBrain();await wait(three()?260:120);if(me!==run)return;
+    look.upto=3;S.out[c.id]=isRight(brain(),c,three());drawBrain();await wait(fast?420:640);if(me!==run)return;
+    look=null;drawBrain();await wait(130);if(me!==run)return}
+  $('#test').disabled=false;
+  const wrong=cs.filter(c=>!S.out[c.id]);
+  if(!wrong.length){S.won[S.level]=true;look={id:'none',upto:0,mood:'happy'};drawBrain();show()}
+  else{S.fails++;
+    const w=wrong.map(c=>c.id),flies=w.filter(x=>x==='left'||x==='right');
+    msg.innerHTML=`<b class="bad">${cs.length-w.length} of ${cs.length}.</b> `+(w.includes('stork')?(flies.length?'It missed a fly, and the stork got it.':'It snapped at the stork, and the stork got it.'):flies.length===2?'It missed both flies.':flies.length?`It missed the fly on the ${flies[0]}.`:'It snapped at nothing.');
+    show()}
+}
+$('#test').addEventListener('click',test);
+
+async function proveIt(){
+  const me=++run;touched();look=null;S.proof=true;$('#test').disabled=false;drawBrain();msg.textContent='';show();
+  const all=$('#all'),n=allSettings();all.innerHTML=n.map(x=>`<span${x===3?' class="three"':''}>${x}</span>`).join('');
+  for(const s of $$('span',all)){if(!calm.matches&&me===run)await wait(45);s.classList.add('done')}
+}
+$('#cant').addEventListener('click',proveIt);
+
+function hint(level){const list=$('#hints'+level),items=$$('li',list),n=S.hint[level]||0;
+  if(level===3&&n>=items.length){Object.assign(S.three,{LA:1,RA:1,LB:1,RB:1,AT:1,BT:-1,nA:1,nB:2,nT:1});S.hint[3]=n+1;change();msg.textContent='There it is. Test it, and tap the pictures to see why it works.';show();return}
+  S.hint[level]=Math.min(n+1,items.length+(level===3?1:0));show()}
+$('#hint').addEventListener('click',()=>{touched();hint(S.level)});
+$('#hint4').addEventListener('click',()=>hint(4));
+
+/* the pond */
+const canvas=$('#pond'),ctx=canvas.getContext('2d');
+let grid=soup(1),spare=new Uint8Array(CELLS),glow=new Float32Array(CELLS),age=new Uint8Array(CELLS),law=ruleOf(2.5,4),speed=0,left=0,owed=0,last=0,after=null,frame=0;
+function sizePond(){const r=canvas.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1),w=Math.max(300,Math.round(r.width*k));if(canvas.width!==w){canvas.width=w;canvas.height=Math.round(w*2/3)}}
+function paint(ease){
+  const css=getComputedStyle(document.documentElement),probe=n=>css.getPropertyValue(n).trim();
+  sizePond();const s=canvas.width/COLS,bg=getComputedStyle(canvas).backgroundColor;
+  ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.width,canvas.height);
+  for(const kind of[0,1]){ctx.fillStyle=probe(kind?'--new':'--old');ctx.beginPath();
+    for(let i=0;i<CELLS;i++){if(!kind)glow[i]+=(grid[i]-glow[i])*ease;const v=glow[i];if(v<.06)continue;
+      if((grid[i]&&age[i]<2?1:0)!==kind)continue;
+      const r=s*.47*Math.sqrt(v),x=(i%COLS+.5)*s,y=((i/COLS|0)+.5)*s;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,7)}
+    ctx.fill()}
+}
+function oneTurn(){const f=turn(grid,spare,law);for(let i=0;i<CELLS;i++)age[i]=spare[i]?(grid[i]?Math.min(9,age[i]+1):0):0;[grid,spare]=[spare,grid];return f}
+function tick(now){frame=requestAnimationFrame(tick);const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(speed){owed+=dt*speed;while(owed>=1&&(left>0||left===-1)){owed--;oneTurn();if(left>0&&--left===0){speed=0;const f=after;after=null;if(f)f();break}}}
+  paint(speed>20?.6:.42)}
+function startPond(e,m){grid=soup(seedOf(e,m));age.fill(9);law=ruleOf(e,m);speed=0;owed=0;after=null;left=0}
+function runPond(e,m,done){
+  const fate=fateOf(e,m);startPond(e,m);pondbox.dataset.mood='';
+  const n=fate.end==='dies'?fate.at:fate.end==='boils'?64:ROUNDS;
+  if(calm.matches){for(let i=0;i<n;i++)oneTurn();glow.set(grid);done(fate);return}
+  left=n;speed=fate.end==='dies'?Math.max(5,Math.min(48,n/1.5)):fate.end==='boils'?26:50;after=()=>done(fate)}
+function keepGoing(rate){if(calm.matches)return;left=-1;speed=rate;owed=0}
+const tellRule=(e,m)=>`Here a cell lives when it counts <b>at least ${e}</b> and <b>less than ${m}</b>.`;
+function tell(e,m,f){return f.end==='dies'?`<b>It dies.</b> After ${f.at} rounds nothing moves any more.`:f.end==='boils'?`<b>It boils over.</b> After ${ROUNDS} rounds, ${Math.round(f.flip*100)}% of the cells still change every round.`:`<b>It lives.</b> After ${ROUNDS} rounds most of the pond is calm, and a few small things keep moving.`}
+
+let running=null;
+function settle(){if(running){const r=running;running=null;S.ponds[r.k]=r.f.end;drawMap()}}
+function tryPond(e,m){
+  if(S.level!==4)return;settle();touched();const k=keyOf(e,m);if(!(k in S.ponds))S.tried++;
+  S.cur=k;rule.innerHTML=tellRule(e,m);running={k,f:fateOf(e,m)};drawMap();
+  runPond(e,m,f=>{running=null;S.ponds[k]=f.end;pondbox.dataset.mood=f.end;rule.innerHTML=tellRule(e,m)+' '+tell(e,m,f);
+    if(f.end==='lives'){S.won[4]=true;keepGoing(13)}drawMap();show()})}
+map.innerHTML='<span class="ax">Up: how much is too much</span>'+TOOMUCH.map(m=>`<i>${m}</i>`+ENOUGH.map(e=>m>e?`<button class="sq" data-k="${keyOf(e,m)}"></button>`:'<span></span>').join('')).join('')+'<i></i>'+ENOUGH.map(e=>`<i>${e}</i>`).join('')+'<span class="ax">Across: how much is enough</span>';
+for(const b of $$('.sq'))b.addEventListener('click',()=>tryPond(...b.dataset.k.split('/').map(Number)));
+function drawMap(){
+  const ask=S.level===5&&S.exam&&S.exam.said.length===S.exam.i?S.exam.five[S.exam.i]:null;
+  for(const b of $$('.sq')){const k=b.dataset.k,[e,m]=k.split('/'),v=S.ponds[k],q=ask&&keyOf(...ask)===k;
+    b.className='sq '+(q?'ask':v||'')+(S.cur===k?' cur':'');
+    b.innerHTML=q?'?':v?`<svg aria-hidden="true"><use href="#i-${v}"/></svg>`:'';
+    b.disabled=S.level!==4;
+    b.setAttribute('aria-label',`Pond with enough ${e} and too much ${m}: ${v?{dies:'dies',lives:'lives',boils:'boils over'}[v]:'not tried'}`)}}
+
+/* five ponds nobody has tried */
+function startExam(){settle();S.level=5;S.sets=(S.sets||0)+1;S.cur=null;S.exam={five:pickFive(S.ponds),i:0,said:[]};askPond();show(true)}
+function askPond(){const[e,m]=S.exam.five[S.exam.i];S.cur=null;startPond(e,m);pondbox.dataset.mood='';rule.innerHTML=`Pond ${S.exam.i+1} of 5. `+tellRule(e,m);
+  for(const b of $$('#answers button')){b.disabled=false;b.classList.remove('mine')}$('#answers').hidden=false;$('#nextrow').hidden=true;drawMap()}
+for(const b of $$('#answers button'))b.addEventListener('click',()=>{
+  const X=S.exam;if(!X||X.said.length>X.i)return;const[e,m]=X.five[X.i],f=fateOf(e,m),ok=f.end===b.dataset.say;
+  X.said.push(ok?1:0);for(const o of $$('#answers button')){o.disabled=true;o.classList.toggle('mine',o===b)}
+  S.cur=keyOf(e,m);drawMap();
+  runPond(e,m,()=>{S.ponds[keyOf(e,m)]=f.end;pondbox.dataset.mood=f.end;if(f.end==='lives')keepGoing(13);
+    rule.innerHTML=`<b>${ok?'Right.':'Not this time.'}</b> `+tell(e,m,f);drawMap();
+    $('#next').textContent=X.i<4?'Next pond':'See how you did';$('#answers').hidden=true;$('#nextrow').hidden=false})});
+$('#next').addEventListener('click',()=>{const X=S.exam;if(X.i<4){X.i++;askPond()}else{S.took=S.took||Date.now()-S.began;S.level=6;finish();show(true)}});
+function finish(){S.cur=keyOf(2.5,4);startPond(2.5,4);pondbox.dataset.mood='lives';if(calm.matches){for(let i=0;i<60;i++)oneTurn();glow.set(grid)}else keepGoing(12);rule.textContent='';drawMap()}
+function drop(){const x=2+Math.floor(Math.random()*(COLS-10)),y=2+Math.floor(Math.random()*(ROWS-10));
+  for(let j=-3;j<7;j++)for(let i=-3;i<7;i++)grid[((y+j+ROWS)%ROWS)*COLS+(x+i+COLS)%COLS]=0;
+  for(const[i,j]of WALKER){const c=(y+j)*COLS+x+i;grid[c]=1;age[c]=0}if(calm.matches)glow.set(grid)}
+$('#walker').addEventListener('click',drop);
+$('#more').addEventListener('click',startExam);
+$('#again').addEventListener('click',()=>{S=fresh();look=null;run++;msg.textContent='';for(const l of $$('.hints li'))l.hidden=true;rule.textContent='';drawBrain();drawMap();show(true)});
+$('#to2').addEventListener('click',()=>go(2));
+$('#to3').addEventListener('click',()=>go(3));
+$('#to4').addEventListener('click',()=>{go(4);startPond(2,6);S.cur=null;drawMap()});
+$('#to5').addEventListener('click',startExam);
+function go(n){run++;S.level=n;S.out={};S.fails=0;look=null;msg.textContent='';$('#test').disabled=false;drawBrain();show(true)}
+
+function show(move){
+  const L=S.level,won=!!S.won[L],pond=L>3;
+  $('#frogpart').hidden=pond;$('#pondpart').hidden=!pond;
+  for(const d of $$('[data-lv]'))d.hidden=+d.dataset.lv!==L;
+  for(const d of $$('[data-net]'))d.toggleAttribute('hidden',d.dataset.net!==(L===3?'three':'one'));
+  $('#nT').style.setProperty('--y',L===3?317:250);
+  $('.case[data-case="stork"]').hidden=L<2;
+  for(const d of $$('[data-win]'))d.hidden=!(+d.dataset.win===L&&won);
+  if(L===3&&won){$('#sayA').textContent=SAYS[bitsOf(S.three,'A')]||'';$('#sayB').textContent=SAYS[bitsOf(S.three,'B')]||''}
+  $('#proof').hidden=!(L===2&&S.proof);
+  $('#test').hidden=won||(L===2&&S.proof);
+  $('#cant').hidden=L!==2||S.proof;
+  $('#hint').hidden=won||L===2||(L===1&&S.fails<1);
+  $('#hint').textContent=L===3&&(S.hint[3]||0)>=3?'Show me':'Hint';
+  if((L===1&&(S.hint[1]||0)>=2)||(L===3&&(S.hint[3]||0)>=4))$('#hint').hidden=true;
+  $('#to2').hidden=!(L===1&&won);$('#to3').hidden=!(L===2&&S.proof);$('#to4').hidden=!(L===3&&won);
+  for(const n of[1,3,4]){const h=$('#hints'+n),k=S.hint[n]||0;h.hidden=L!==n||!k||won;$$('li',h).forEach((li,i)=>li.hidden=i>=k)}
+  if(L!==5){$('#answers').hidden=true;$('#nextrow').hidden=true}$('#legend').hidden=L===6;$('#mapbox').hidden=false;
+  $('#mapsay').hidden=L!==4||won;msg.hidden=won||(L===2&&S.proof);
+  $('#hint4').hidden=!(L===4&&!won&&S.tried>=6&&(S.hint[4]||0)<2);
+  
+  $('#end').hidden=L!==6;$('#pondrow').hidden=L===6;
+  if(L===6){const n=S.exam.said.reduce((a,b)=>a+b,0);$('#score').textContent=n;
+    const how=n>3?'yes':n===3?'maybe':'no';for(const p of $$('[data-end]'))p.hidden=p.dataset.end!==how;
+    $('#endhead').textContent={yes:'You understand this pond',maybe:'Almost there',no:'Not yet'}[how];
+    $('#more').className=how==='yes'?'alt':'go';$('#walker').className=how==='yes'?'go':'alt';
+    const hints=Object.values(S.hint).reduce((a,b)=>a+b,0),min=Math.max(1,Math.round(S.took/60000)),pl=(k,w)=>`${k} ${w}${k===1?'':'s'}`;
+    $('#facts').textContent=`You needed ${pl(min,'minute')}, ${pl(S.tests,'test')} of the frog, ${pl(S.tried,'pond')} and ${pl(hints,'hint')}.`+(S.sets>1?` These were your ${S.sets===2?'second':S.sets===3?'third':S.sets+'th'} five ponds.`:'')}
+  const st=Math.min(5,L);$('#steps').setAttribute('aria-label',L>5?'All 5 steps done':`Step ${st} of 5`);
+  $$('#steps li').forEach((li,i)=>li.className=i+1<L?'done':i+1===L?'now':'');
+  if(pond&&!frame){last=performance.now();frame=requestAnimationFrame(tick)}
+  if(!pond&&frame){cancelAnimationFrame(frame);frame=0}
+  if(move){const h=$(`[data-lv="${L}"] h2`);if(h)h.focus({preventScroll:true});scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})}
+}
+function start(data){
+  if(data&&data.level&&data.one&&data.three)S=Object.assign(fresh(),data);
+  drawBrain();drawMap();
+  if(S.level===4){startPond(2,6)}
+  if(S.level===5&&S.exam){if(S.exam.said.length>S.exam.i){if(S.exam.i<4)S.exam.i++;else{S.level=6}}if(S.level===5)askPond()}
+  if(S.level===6)finish();
+  show()}
+start({});
+}
+</script>
+</body>
+</html>
