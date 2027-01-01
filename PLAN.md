@@ -16,6 +16,18 @@ Each world takes five to ten minutes and adds one idea to the one before.
 | 7 | One front door | One page leads through all of it and remembers where you were | A script plays the whole path on phone and desktop with no errors |
 | 8 | Attack it | Try to win every world without understanding it | Every shortcut found is closed, or listed below as open |
 
+If all eight are done, go on with the second set: one rule in four worlds. Each
+thing sets off more than one new one, or less.
+
+| # | Step | Done when |
+| --- | --- | --- |
+| 9 | Stop a fire | The player says beforehand which forests burn down, on forests made fresh |
+| 10 | Stop an epidemic | The player picks the fewest people to protect, and a simulation agrees |
+| 11 | Make a song spread | The player finds what lifts it above one new listener per listener |
+| 12 | Hold a reactor steady, alone | No hints, a fresh reactor each time, and random play passes at most 5% of the time |
+
+After step 12, stop.
+
 For every new world: first write down the one thing the player should be able to
 do afterwards, then design the final part that checks it, and only then the rest.
 
